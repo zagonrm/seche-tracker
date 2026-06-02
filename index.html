@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sèche">
+<title>Sèche Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --bg2: #161618;
+    --bg3: #1e1e21;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8;
+    --muted: rgba(240,237,232,0.45);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --radius: 14px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    padding: 10px 0 calc(10px + var(--safe-bottom));
+    background: var(--bg2);
+    border-top: 0.5px solid var(--border2);
+    display: flex;
+    justify-content: space-around;
+    z-index: 100;
+  }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-family: 'Syne', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 6px 16px; border-radius: 10px;
+    transition: color 0.15s;
+  }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* HEADER */
+  .header {
+    padding: calc(var(--safe-top) + 20px) 20px 16px;
+    background: var(--bg);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header-date { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .header-title { font-size: 28px; font-weight: 800; line-height: 1.1; margin-top: 6px; }
+  .header-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .week-badge {
+    background: var(--green-dim); color: var(--green);
+    border: 0.5px solid rgba(74,222,128,0.25);
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    padding: 5px 10px; border-radius: 20px; font-weight: 500;
+  }
+
+  /* PAGES */
+  .page { display: none; padding: 0 16px calc(90px + var(--safe-bottom)); }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+
+  /* MACROS RING */
+  .macros-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 12px; }
+  .macro-item { text-align: center; }
+  .macro-val { font-size: 20px; font-weight: 800; }
+  .macro-unit { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .macro-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .m-kcal { color: var(--text); }
+  .m-p { color: var(--blue); }
+  .m-c { color: var(--green); }
+  .m-f { color: var(--amber); }
+
+  /* PROGRESS BAR */
+  .prog-wrap { margin-bottom: 14px; }
+  .prog-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .prog-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+  .fill-green { background: var(--green); }
+  .fill-blue { background: var(--blue); }
+  .fill-amber { background: var(--amber); }
+  .fill-red { background: var(--red); }
+
+  /* STEPS CARD */
+  .steps-big { font-size: 52px; font-weight: 800; line-height: 1; }
+  .steps-target { font-size: 13px; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+  .steps-input-row { display: flex; gap: 8px; margin-top: 12px; }
+  .steps-input {
+    flex: 1; background: var(--bg3); border: 0.5px solid var(--border2);
+    border-radius: 10px; color: var(--text); font-family: 'DM Mono', monospace;
+    font-size: 16px; padding: 12px 14px; outline: none;
+    -webkit-appearance: none;
+  }
+  .steps-input:focus { border-color: var(--green); }
+  .btn {
+    background: var(--green); color: #000;
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 14px; padding: 12px 18px; cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.75; }
+  .btn-outline {
+    background: var(--bg3); color: var(--text);
+    border: 0.5px solid var(--border2);
+  }
+
+  /* MEALS */
+  .day-selector {
+    display: flex; gap: 6px; overflow-x: auto;
+    padding-bottom: 4px; margin-bottom: 14px;
+    scrollbar-width: none;
+  }
+  .day-selector::-webkit-scrollbar { display: none; }
+  .day-pill {
+    flex-shrink: 0;
+    background: var(--bg3); border: 0.5px solid var(--border);
+    border-radius: 20px; padding: 7px 14px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; color: var(--muted);
+    white-space: nowrap;
+  }
+  .day-pill.active { background: var(--green); color: #000; border-color: var(--green); }
+  .day-pill.today { border-color: var(--green); color: var(--green); }
+
+  .meal-block { margin-bottom: 10px; }
+  .meal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 13px 16px;
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); cursor: pointer;
+    transition: background 0.12s;
+  }
+  .meal-header:active { background: var(--bg3); }
+  .meal-name { font-size: 14px; font-weight: 700; }
+  .meal-macros { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .meal-check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+  .meal-check.done { background: var(--green); border-color: var(--green); }
+  .meal-detail {
+    background: var(--bg3); border: 0.5px solid var(--border);
+    border-top: none; border-radius: 0 0 var(--radius) var(--radius);
+    padding: 12px 16px; display: none;
+  }
+  .meal-detail.open { display: block; }
+  .meal-item { font-size: 13px; color: var(--muted); padding: 4px 0; border-bottom: 0.5px solid var(--border); }
+  .meal-item:last-child { border-bottom: none; }
+  .meal-item::before { content: '— '; }
+
+  /* REFEED BADGE */
+  .refeed-badge {
+    display: inline-block;
+    background: var(--amber-dim); color: var(--amber);
+    border: 0.5px solid rgba(251,191,36,0.3);
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    padding: 3px 8px; border-radius: 20px; margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  /* PROGRAMME */
+  .phase-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px; background: var(--bg2);
+    border: 0.5px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 8px;
+  }
+  .phase-week {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    color: var(--muted); min-width: 52px; padding-top: 2px;
+  }
+  .phase-info { flex: 1; }
+  .phase-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .phase-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .phase-tag {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    padding: 3px 8px; border-radius: 20px; white-space: nowrap;
+  }
+  .tag-cut { background: var(--blue-dim); color: var(--blue); }
+  .tag-break { background: var(--amber-dim); color: var(--amber); }
+
+  /* STATS */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .stat-val { font-size: 26px; font-weight: 800; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+  /* WEEK GRID */
+  .week-grid { display: grid; grid-template-columns: repeat(12,1fr); gap: 4px; margin-bottom: 8px; }
+  .wk-dot { height: 14px; border-radius: 3px; }
+  .wk-cut { background: var(--blue); opacity: 0.6; }
+  .wk-break { background: var(--amber); opacity: 0.8; }
+  .wk-current { opacity: 1 !important; }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+  .section-title { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-family: 'DM Mono', monospace; margin: 18px 0 10px; }
+
+  .today-highlight {
+    background: var(--green-dim); border-color: rgba(74,222,128,0.25);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-date" id="header-date">—</div>
+      <div class="header-title">Sèche 🔥</div>
+      <div class="header-sub" id="header-sub">—</div>
+    </div>
+    <div class="week-badge" id="week-badge">SEM —</div>
+  </div>
+</div>
+
+<!-- PAGE: AUJOURD'HUI -->
+<div class="page active" id="page-today">
+  <div class="card today-highlight">
+    <div class="card-label">Macros du jour</div>
+    <div class="macros-row" id="today-macros">
+      <div class="macro-item"><div class="macro-val m-kcal" id="m-kcal">—</div><div class="macro-unit">kcal</div><div class="macro-label">Calories</div></div>
+      <div class="macro-item"><div class="macro-val m-p" id="m-p">—</div><div class="macro-unit">g</div><div class="macro-label">Protéines</div></div>
+      <div class="macro-item"><div class="macro-val m-c" id="m-c">—</div><div class="macro-unit">g</div><div class="macro-label">Glucides</div></div>
+      <div class="macro-item"><div class="macro-val m-f" id="m-f">—</div><div class="macro-unit">g</div><div class="macro-label">Lipides</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Pas aujourd'hui</div>
+    <div class="steps-big" id="today-steps-val">0</div>
+    <div class="steps-target" id="today-steps-target">— / — pas</div>
+    <div class="prog-wrap" style="margin-top:12px">
+      <div class="prog-bar"><div class="prog-fill fill-green" id="steps-prog" style="width:0%"></div></div>
+    </div>
+    <div class="steps-input-row">
+      <input class="steps-input" type="number" id="steps-input" placeholder="ex: 9500" inputmode="numeric">
+      <button class="btn" onclick="saveSteps()">Valider</button>
+    </div>
+  </div>
+
+  <div class="card-label" style="padding: 0 4px 8px;">Repas du jour</div>
+  <div id="today-meals"></div>
+</div>
+
+<!-- PAGE: REPAS -->
+<div class="page" id="page-meals">
+  <div class="day-selector" id="day-selector"></div>
+  <div id="meals-content"></div>
+</div>
+
+<!-- PAGE: PROGRAMME -->
+<div class="page" id="page-prog">
+  <div class="card">
+    <div class="card-label">Progression 12 semaines</div>
+    <div class="week-grid" id="week-grid"></div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:var(--blue)"></span>Sèche</span>
+      <span><span class="legend-dot" style="background:var(--amber)"></span>Diet break</span>
+    </div>
+  </div>
+
+  <div class="section-title">Phases</div>
+  <div id="phases-list"></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('today',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    Aujourd'hui
+  </button>
+  <button class="nav-btn" onclick="showPage('meals',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    Repas
+  </button>
+  <button class="nav-btn" onclick="showPage('prog',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    Programme
+  </button>
+</nav>
+
+<script>
+const DAYS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const DAYS_SHORT = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const START_DATE = new Date('2025-06-02'); // à ajuster si besoin
+
+const PLAN = [
+  {
+    label: 'Lundi', type: 'muscu', kcal: 2200, p: 182, c: 220, f: 55,
+    meals: [
+      { name: 'Petit-déjeuner', p:42, c:62, f:10, items:['Flocons d\'avoine 80g','Fromage blanc 0% 200g','1 scoop whey','Cannelle'] },
+      { name: 'Déjeuner', p:55, c:80, f:12, items:['Filets poulet Picard 200g','Riz basmati cuit 200g','Haricots verts Picard 200g','Sauce soja + épices'] },
+      { name: 'Collation pré-entraînement', p:30, c:40, f:5, items:['Thon boîte 120g','Pain complet 2 tranches','Moutarde'] },
+      { name: 'Post-entraînement', p:36, c:28, f:5, items:['1,5 scoop whey + eau','Fromage blanc 0% 100g'] },
+      { name: 'Dîner', p:50, c:40, f:23, items:['Steaks hachés 5% 2×100g','Patate douce 150g','Épinards Picard 200g'] }
+    ]
+  },
+  {
+    label: 'Mardi', type: 'repos', kcal: 2200, p: 182, c: 218, f: 55,
+    meals: [
+      { name: 'Petit-déjeuner', p:42, c:60, f:10, items:['Flocons d\'avoine 80g','Skyr nature 150g','1 scoop whey','1 pomme'] },
+      { name: 'Déjeuner', p:58, c:80, f:14, items:['Filets poulet Picard 230g','Pâtes complètes cuites 200g','Tomates concassées boîte','Ail, herbes de Provence'] },
+      { name: 'Collation', p:30, c:20, f:8, items:['Fromage blanc 0% 200g','Amandes 15g'] },
+      { name: 'Dîner', p:52, c:58, f:23, items:['Cabillaud Picard 200g','Riz cuit 200g','Brocolis vapeur Picard 200g','Citron, herbes'] }
+    ]
+  },
+  {
+    label: 'Mercredi', type: 'muscu', kcal: 2200, p: 182, c: 220, f: 55,
+    meals: [
+      { name: 'Petit-déjeuner', p:38, c:60, f:12, items:['3 œufs + 2 blancs','Flocons d\'avoine 60g','1 scoop whey'] },
+      { name: 'Déjeuner', p:55, c:80, f:12, items:['Filets poulet Picard 200g','Riz 200g','Légumes wok Picard 200g','Sauce soja'] },
+      { name: 'Collation pré-entraînement', p:30, c:40, f:5, items:['Thon boîte 120g','Pain complet 2 tranches'] },
+      { name: 'Post-entraînement', p:36, c:25, f:5, items:['1,5 scoop whey + eau','Fromage blanc 0% 100g'] },
+      { name: 'Dîner', p:55, c:45, f:21, items:['Steaks hachés 5% 200g','Patate douce 200g','Épinards Picard 200g'] }
+    ]
+  },
+  {
+    label: 'Jeudi', type: 'repos', kcal: 2200, p: 182, c: 218, f: 55,
+    meals: [
+      { name: 'Petit-déjeuner', p:42, c:60, f:10, items:['Flocons d\'avoine 80g','Fromage blanc 0% 200g','1 scoop whey','Myrtilles 50g'] },
+      { name: 'Déjeuner', p:58, c:80, f:12, items:['Filets poulet Picard 230g','Quinoa cuit 180g','Courgettes Picard 200g','Épices ras-el-hanout'] },
+      { name: 'Collation', p:28, c:18, f:10, items:['Thon boîte 120g','Fromage blanc 0% 100g'] },
+      { name: 'Dîner', p:54, c:60, f:23, items:['Steaks hachés 5% 200g','Patate douce 200g','Haricots verts Picard 200g'] }
+    ]
+  },
+  {
+    label: 'Vendredi', type: 'muscu', kcal: 2200, p: 182, c: 220, f: 55,
+    meals: [
+      { name: 'Petit-déjeuner', p:42, c:62, f:10, items:['Flocons d\'avoine 80g','1 scoop whey','Fromage blanc 0% 150g','1 banane'] },
+      { name: 'Déjeuner', p:55, c:80, f:12, items:['Cabillaud Picard 200g','Riz 200g','Légumes méditerranéens Picard 200g'] },
+      { name: 'Collation pré-entraînement', p:30, c:40, f:5, items:['Thon boîte 120g','Pain complet 2 tranches'] },
+      { name: 'Post-entraînement', p:36, c:28, f:5, items:['1,5 scoop whey + eau','Banane'] },
+      { name: 'Dîner', p:50, c:40, f:23, items:['Steaks hachés 5% 200g','Patate douce 150g','Brocolis Picard 200g'] }
+    ]
+  },
+  {
+    label: 'Samedi', type: 'repos actif', kcal: 2200, p: 182, c: 215, f: 58,
+    meals: [
+      { name: 'Petit-déjeuner', p:40, c:55, f:14, items:['3 œufs + 2 blancs','Flocons d\'avoine 60g','Fromage blanc 0% 100g'] },
+      { name: 'Déjeuner', p:58, c:80, f:18, items:['Filets poulet Picard 230g','Pâtes complètes 200g','Épinards Picard 200g','Parmesan 10g'] },
+      { name: 'Collation', p:28, c:20, f:10, items:['Thon boîte 120g','Fromage blanc 0% 100g','Amandes 15g'] },
+      { name: 'Dîner', p:56, c:60, f:16, items:['Cabillaud Picard 200g','Riz 200g','Légumes verts Picard 200g'] }
+    ]
+  },
+  {
+    label: 'Dimanche', type: 'refeed', kcal: 2600, p: 182, c: 318, f: 55, refeed: true,
+    meals: [
+      { name: 'Petit-déjeuner', p:42, c:95, f:10, items:['Flocons d\'avoine 120g','1 scoop whey','Fromage blanc 0% 200g','Banane + miel 1 c.à.c'] },
+      { name: 'Déjeuner', p:55, c:110, f:15, items:['Filets poulet Picard 200g','Riz blanc 300g cuit','Légumes Picard 200g'] },
+      { name: 'Collation', p:35, c:60, f:5, items:['1,5 scoop whey + eau','Riz au lait','Fromage blanc 0% 100g'] },
+      { name: 'Dîner', p:50, c:75, f:25, items:['Pavé saumon Picard 150g ← seul jour !','Pâtes cuites 300g','Épinards Picard','Citron'] }
+    ]
+  }
+];
+
+const PHASES = [
+  { weeks:'Sem 1–2', title:'Mise en route', type:'cut', kcal:2200, pas:'8 000–10 000', desc:'Adaptation progressive. Pesée chaque matin à jeun.' },
+  { weeks:'Sem 3–4', title:'Déficit installé', type:'cut', kcal:2200, pas:'10 000–12 000', desc:'Première perte visible. Vérifier l\'énergie en séance.' },
+  { weeks:'Sem 5–6', title:'Phase de croisière', type:'cut', kcal:2200, pas:'12 000–14 000', desc:'Plateau possible → augmenter les pas plutôt que couper les calories.' },
+  { weeks:'Sem 7', title:'Diet break 🔁', type:'break', kcal:2700, pas:'10 000', desc:'Semaine à maintenance. Relance la leptine et la testostérone.' },
+  { weeks:'Sem 8–10', title:'Sèche intensive', type:'cut', kcal:2150, pas:'13 000–15 000', desc:'Déficit légèrement augmenté. Le diet break permet de tenir.' },
+  { weeks:'Sem 11–12', title:'Sprint final', type:'cut', kcal:2100, pas:'14 000–16 000', desc:'Tout donner sur les pas, maintenir la musculation.' }
+];
+
+const STEPS_TARGETS = [
+  [9000,10000],[9000,10000],
+  [11000,12000],[11000,12000],
+  [13000,14000],[13000,14000],
+  [10000,10000],
+  [14000,15000],[14000,15000],[14000,15000],
+  [15000,16000],[15000,16000]
+];
+
+// STATE
+let state = JSON.parse(localStorage.getItem('seche_state') || '{}');
+if (!state.mealsDone) state.mealsDone = {};
+if (!state.steps) state.steps = {};
+
+function saveState() { localStorage.setItem('seche_state', JSON.stringify(state)); }
+
+function getToday() {
+  const now = new Date();
+  return now.toISOString().split('T')[0];
+}
+
+function getCurrentWeek() {
+  const now = new Date();
+  const diff = Math.floor((now - START_DATE) / (7*24*3600*1000));
+  return Math.min(Math.max(diff, 0), 11);
+}
+
+function getDayOfWeek() {
+  return new Date().getDay(); // 0=dim
+}
+
+function getPlanDay(jsDay) {
+  // 0=dim->6, 1=lun->0, etc
+  return jsDay === 0 ? 6 : jsDay - 1;
+}
+
+function getStepsTarget(week) {
+  const t = STEPS_TARGETS[Math.min(week, 11)];
+  return t;
+}
+
+// INIT
+function init() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('header-date').textContent = now.toLocaleDateString('fr-FR', opts);
+
+  const week = getCurrentWeek();
+  document.getElementById('week-badge').textContent = `SEM ${week+1}/12`;
+
+  const jsDay = getDayOfWeek();
+  const planIdx = getPlanDay(jsDay);
+  const dayPlan = PLAN[planIdx];
+
+  document.getElementById('header-sub').textContent = dayPlan.label + ' — ' + dayPlan.type + ' · ' + dayPlan.kcal + ' kcal';
+
+  document.getElementById('m-kcal').textContent = dayPlan.kcal;
+  document.getElementById('m-p').textContent = dayPlan.p;
+  document.getElementById('m-c').textContent = dayPlan.c;
+  document.getElementById('m-f').textContent = dayPlan.f;
+
+  const [sMin, sMax] = getStepsTarget(week);
+  const todayKey = getToday();
+  const todaySteps = state.steps[todayKey] || 0;
+  document.getElementById('today-steps-val').textContent = todaySteps.toLocaleString('fr-FR');
+  document.getElementById('today-steps-target').textContent = `objectif : ${sMin.toLocaleString('fr-FR')} – ${sMax.toLocaleString('fr-FR')} pas`;
+  if (todaySteps > 0) document.getElementById('steps-input').value = todaySteps;
+
+  const pct = Math.min(Math.round((todaySteps / sMin) * 100), 100);
+  document.getElementById('steps-prog').style.width = pct + '%';
+  document.getElementById('steps-prog').className = 'prog-fill ' + (pct >= 100 ? 'fill-green' : pct > 60 ? 'fill-blue' : 'fill-amber');
+
+  renderTodayMeals(planIdx, todayKey);
+  renderDaySelector(planIdx);
+  renderMeals(planIdx);
+  renderProg(week);
+}
+
+function renderTodayMeals(planIdx, todayKey) {
+  const dayPlan = PLAN[planIdx];
+  const container = document.getElementById('today-meals');
+  container.innerHTML = dayPlan.meals.map((m, mi) => {
+    const key = `${todayKey}_${planIdx}_${mi}`;
+    const done = !!state.mealsDone[key];
+    return `
+    <div class="meal-block">
+      <div class="meal-header" onclick="toggleMeal('${todayKey}',${planIdx},${mi},this)">
+        <div>
+          <div class="meal-name">${m.name}</div>
+          <div class="meal-macros">${m.p}g P · ${m.c}g G · ${m.f}g L</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="meal-check ${done?'done':''}" id="mc-today-${mi}">
+            ${done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>':''}
+          </div>
+        </div>
+      </div>
+      <div class="meal-detail" id="md-today-${mi}">
+        ${m.items.map(i=>`<div class="meal-item">${i}</div>`).join('')}
+        <button class="btn" style="margin-top:10px;width:100%" onclick="checkMeal('${todayKey}',${planIdx},${mi})">
+          ${done?'✓ Mangé':'Marquer comme mangé'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleMeal(date, planIdx, mi, el) {
+  const detail = document.getElementById(`md-today-${mi}`);
+  detail.classList.toggle('open');
+}
+
+function checkMeal(date, planIdx, mi) {
+  const key = `${date}_${planIdx}_${mi}`;
+  state.mealsDone[key] = true;
+  saveState();
+  const check = document.getElementById(`mc-today-${mi}`);
+  check.classList.add('done');
+  check.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>';
+  document.getElementById(`md-today-${mi}`).querySelector('.btn').textContent = '✓ Mangé';
+}
+
+function saveSteps() {
+  const val = parseInt(document.getElementById('steps-input').value) || 0;
+  const todayKey = getToday();
+  state.steps[todayKey] = val;
+  saveState();
+  const week = getCurrentWeek();
+  const [sMin] = getStepsTarget(week);
+  document.getElementById('today-steps-val').textContent = val.toLocaleString('fr-FR');
+  const pct = Math.min(Math.round((val / sMin) * 100), 100);
+  document.getElementById('steps-prog').style.width = pct + '%';
+  document.getElementById('steps-prog').className = 'prog-fill ' + (pct >= 100 ? 'fill-green' : pct > 60 ? 'fill-blue' : 'fill-amber');
+}
+
+// MEALS PAGE
+let selectedDay = 0;
+function renderDaySelector(todayIdx) {
+  selectedDay = todayIdx;
+  const container = document.getElementById('day-selector');
+  container.innerHTML = PLAN.map((d,i) => {
+    let cls = 'day-pill';
+    if (i === todayIdx) cls += ' today';
+    if (i === selectedDay) cls += ' active';
+    return `<div class="${cls}" onclick="selectDay(${i})">${d.label}${d.refeed?' 🔁':''}</div>`;
+  }).join('');
+}
+
+function selectDay(idx) {
+  selectedDay = idx;
+  document.querySelectorAll('.day-pill').forEach((p,i) => {
+    p.classList.toggle('active', i === idx);
+  });
+  renderMeals(idx);
+}
+
+function renderMeals(planIdx) {
+  const d = PLAN[planIdx];
+  const container = document.getElementById('meals-content');
+  let html = '';
+  if (d.refeed) html += `<div class="card" style="border-color:rgba(251,191,36,0.3);background:var(--amber-dim)"><div style="font-size:13px;color:var(--amber)">♻ Jour refeed : +400 kcal glucides uniquement. Seul jour avec saumon.</div></div>`;
+  html += `<div class="card"><div class="macros-row"><div class="macro-item"><div class="macro-val m-kcal">${d.kcal}</div><div class="macro-unit">kcal</div></div><div class="macro-item"><div class="macro-val m-p">${d.p}g</div><div class="macro-unit">Prot</div></div><div class="macro-item"><div class="macro-val m-c">${d.c}g</div><div class="macro-unit">Gluc</div></div><div class="macro-item"><div class="macro-val m-f">${d.f}g</div><div class="macro-unit">Lip</div></div></div></div>`;
+  html += d.meals.map((m,mi) => `
+    <div class="meal-block">
+      <div class="meal-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div><div class="meal-name">${m.name}</div><div class="meal-macros">${m.p}g P · ${m.c}g G · ${m.f}g L</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="meal-detail">
+        ${m.items.map(i=>`<div class="meal-item">${i}</div>`).join('')}
+      </div>
+    </div>`).join('');
+  container.innerHTML = html;
+}
+
+// PROGRAMME
+function renderProg(currentWeek) {
+  const grid = document.getElementById('week-grid');
+  const weekTypes = [0,0,0,0,0,0,2,0,0,0,0,0];
+  grid.innerHTML = weekTypes.map((t,i) => {
+    let cls = t === 2 ? 'wk-dot wk-break' : 'wk-dot wk-cut';
+    if (i === currentWeek) cls += ' wk-current';
+    return `<div class="${cls}" title="Sem ${i+1}"></div>`;
+  }).join('');
+
+  document.getElementById('phases-list').innerHTML = PHASES.map(p => `
+    <div class="phase-row">
+      <div class="phase-week">${p.weeks}</div>
+      <div class="phase-info">
+        <div class="phase-title">${p.title}</div>
+        <div class="phase-desc">${p.pas} pas/jour · ${p.kcal} kcal<br>${p.desc}</div>
+      </div>
+      <div class="phase-tag ${p.type==='break'?'tag-break':'tag-cut'}">${p.type==='break'?'Break':'Déficit'}</div>
+    </div>`).join('');
+}
+
+// NAV
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
